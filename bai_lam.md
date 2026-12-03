@@ -1,7 +1,7 @@
 # Bài làm Applied AI
 
 Họ tên: Vũ Việt Tiến
-Mã sinh viên: Chưa cung cấp
+Mã sinh viên: B24DTCN276
 Lớp: HN-KS24-CNTT4
 Repository: https://github.com/tienvuiet/HN-KS24-CNTT4_AppliedAI_DanhGiaNangLuc
 Công cụ AI đã dùng (ví dụ ChatGPT, Gemini, Claude, Copilot): Cline (mô hình OpenAI)
