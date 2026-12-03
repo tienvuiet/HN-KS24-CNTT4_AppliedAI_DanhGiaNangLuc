@@ -1,6 +1,7 @@
 package vn.rikkei.helpdesk;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasLength;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -175,6 +176,27 @@ class AiApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.category").value("SHIPPING"));
         assertThat(CALLS.get()).isEqualTo(2);
+    }
+
+    @Test
+    void giaTriNgoaiDanhSachCanReviewVaGioiHanBanNhap() throws Exception {
+        String longDraft = "x".repeat(1100);
+        enqueue(200, JSON.writeValueAsString(Map.of(
+                "category", "OTHER",
+                "priority", "EXTREME",
+                "articleIds", List.of(3.7, 3, 99999),
+                "replyDraft", "  " + longDraft + "  ")));
+
+        mvc.perform(post("/api/ai/triage")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subject\":\"Kiểm tra AI-7\",\"body\":\"Nội dung bất thường\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").doesNotExist())
+                .andExpect(jsonPath("$.priority").doesNotExist())
+                .andExpect(jsonPath("$.needsReview").value(true))
+                .andExpect(jsonPath("$.articles.length()").value(1))
+                .andExpect(jsonPath("$.articles[0].id").value(3))
+                .andExpect(jsonPath("$.replyDraft", hasLength(1000)));
     }
 
     private static void enqueue(int status, String content) {

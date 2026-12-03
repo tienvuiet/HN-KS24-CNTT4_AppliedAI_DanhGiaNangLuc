@@ -34,6 +34,22 @@ class TicketFeaturesTest {
     }
 
     @Test
+    void boLocDuocChuanHoaVaTuChoiGiaTriKhongHopLe() throws Exception {
+        mvc.perform(get("/api/tickets").param("status", " open ").param("priority", "high"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(1));
+
+        mvc.perform(get("/api/tickets").param("status", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(4));
+
+        mvc.perform(get("/api/tickets").param("priority", "CRITICAL"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
     void khongChoDongTrucTiepTicketOpen() throws Exception {
         mvc.perform(patch("/api/tickets/1/status")
                         .contentType(MediaType.APPLICATION_JSON)

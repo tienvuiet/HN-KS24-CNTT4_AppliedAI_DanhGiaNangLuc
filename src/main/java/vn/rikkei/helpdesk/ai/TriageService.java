@@ -171,7 +171,7 @@ public class TriageService {
                 if (suggestions.size() == 3) {
                     break;
                 }
-                if (idNode.canConvertToLong()) {
+                if (idNode.isIntegralNumber() && idNode.canConvertToLong()) {
                     long id = idNode.longValue();
                     Article article = articlesById.get(id);
                     if (article != null && seen.add(id)) {

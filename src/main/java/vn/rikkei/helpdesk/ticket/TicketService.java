@@ -5,7 +5,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -33,6 +35,9 @@ public class TicketService {
             "MEDIUM", 72L,
             "LOW", 168L);
 
+    private static final Set<String> STATUSES = Set.of("OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED");
+    private static final Set<String> PRIORITIES = Set.of("LOW", "MEDIUM", "HIGH", "URGENT");
+
     private final TicketRepository ticketRepository;
 
     public TicketService(TicketRepository ticketRepository) {
@@ -44,6 +49,8 @@ public class TicketService {
         if (page < 0 || size < 1 || size > 50) {
             throw new BadRequestException("page phải >= 0, size từ 1 đến 50");
         }
+        status = normalizeFilter(status, STATUSES, "status");
+        priority = normalizeFilter(priority, PRIORITIES, "priority");
         PageRequest p = PageRequest.of(page, size,
                 Sort.by("createdAt").descending().and(Sort.by("id").descending()));
         return PageResponse.from(ticketRepository.search(status, priority, p).map(TicketResponse::from));
@@ -56,7 +63,7 @@ public class TicketService {
 
     public TicketResponse create(CreateTicketRequest req) {
         Ticket t = new Ticket();
-        t.setCustomerEmail(req.customerEmail().trim().toLowerCase());
+        t.setCustomerEmail(req.customerEmail().trim().toLowerCase(Locale.ROOT));
         t.setSubject(req.subject().trim());
         t.setBody(req.body().trim());
         t.setPriority(req.priority() == null ? "MEDIUM" : req.priority());
@@ -87,7 +94,7 @@ public class TicketService {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
                     "Chỉ có thể phân công yêu cầu đang OPEN hoặc IN_PROGRESS");
         }
-        t.setAssignee(assignee.trim().toLowerCase());
+        t.setAssignee(assignee.trim().toLowerCase(Locale.ROOT));
         if (t.getStatus().equals("OPEN")) {
             t.setStatus("IN_PROGRESS");
         }
@@ -130,6 +137,17 @@ public class TicketService {
             counters.put(key, 0L);
         }
         return counters;
+    }
+
+    private String normalizeFilter(String value, Set<String> allowed, String parameterName) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        if (!allowed.contains(normalized)) {
+            throw new BadRequestException(parameterName + " không hợp lệ");
+        }
+        return normalized;
     }
 
     Ticket tim(Long id) {
